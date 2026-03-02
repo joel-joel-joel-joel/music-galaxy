@@ -1,0 +1,2053 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Music Galaxy</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;700;800&display=swap');
+
+  :root {
+    --bg: #030308;
+    --surface: rgba(255,255,255,0.03);
+    --border: rgba(255,255,255,0.08);
+    --accent: #7DF9AA;
+    --accent2: #FF6BBA;
+    --accent3: #6BB5FF;
+    --text: #E8E8F0;
+    --muted: rgba(232,232,240,0.4);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  /* ── LOGIN SCREEN ── */
+  #login-screen {
+    position: fixed; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    z-index: 100;
+    background: var(--bg);
+  }
+
+  .stars {
+    position: absolute; inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .star {
+    position: absolute;
+    border-radius: 50%;
+    background: white;
+    animation: twinkle var(--d) ease-in-out infinite;
+  }
+
+  @keyframes twinkle {
+    0%, 100% { opacity: var(--min-op); transform: scale(1); }
+    50% { opacity: var(--max-op); transform: scale(1.4); }
+  }
+
+  .login-content {
+    position: relative;
+    text-align: center;
+    max-width: 480px;
+    padding: 0 2rem;
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: clamp(2.5rem, 8vw, 4.5rem);
+    letter-spacing: -0.02em;
+    line-height: 1;
+    margin-bottom: 0.3em;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent3) 50%, var(--accent2) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    filter: drop-shadow(0 0 30px rgba(125,249,170,0.3));
+  }
+
+  .tagline {
+    font-size: 0.75rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 3rem;
+  }
+
+  .feature-list {
+    list-style: none;
+    margin-bottom: 3rem;
+    text-align: left;
+    display: inline-block;
+  }
+
+  .feature-list li {
+    font-size: 0.8rem;
+    color: var(--muted);
+    padding: 0.4rem 0;
+    display: flex; align-items: center; gap: 0.75rem;
+  }
+
+  .feature-list li::before {
+    content: '';
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+    box-shadow: 0 0 8px var(--accent);
+  }
+
+  .btn-spotify {
+    display: inline-flex; align-items: center; gap: 0.75rem;
+    background: var(--accent);
+    color: #000;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    padding: 1rem 2rem;
+    border: none;
+    border-radius: 2px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+
+  .btn-spotify:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(125,249,170,0.4);
+  }
+
+  .btn-spotify:active { transform: translateY(0); }
+
+  .spotify-icon {
+    width: 20px; height: 20px;
+  }
+
+  /* ── LOADING ── */
+  #loading-screen {
+    position: fixed; inset: 0;
+    display: none; flex-direction: column;
+    align-items: center; justify-content: center;
+    z-index: 90;
+    background: var(--bg);
+  }
+
+  .loading-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 2rem;
+  }
+
+  .progress-bar {
+    width: 300px; height: 2px;
+    background: var(--border);
+    border-radius: 1px;
+    overflow: hidden;
+    margin-bottom: 1rem;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent3));
+    border-radius: 1px;
+    transition: width 0.3s ease;
+    box-shadow: 0 0 10px var(--accent);
+    width: 0%;
+  }
+
+  .loading-status {
+    font-size: 0.7rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+  }
+
+  /* ── GRAPH SCREEN ── */
+  #graph-screen {
+    position: fixed; inset: 0;
+    display: none;
+  }
+
+  #graph-container {
+    width: 100%; height: 100%;
+  }
+
+  /* ── TOP BAR ── */
+  .top-bar {
+    position: fixed; top: 0; left: 0; right: 0;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1rem 1.5rem;
+    z-index: 50;
+    pointer-events: none;
+  }
+
+  .top-bar-logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.2rem;
+    letter-spacing: -0.01em;
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .top-bar-info {
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-align: right;
+  }
+
+  /* ── LEGEND ── */
+  .legend {
+    position: fixed; bottom: 1.5rem; left: 1.5rem;
+    z-index: 50;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 1rem;
+    backdrop-filter: blur(10px);
+    max-width: 200px;
+  }
+
+  .legend-title {
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.75rem;
+  }
+
+  .legend-item {
+    display: flex; align-items: center; gap: 0.5rem;
+    margin-bottom: 0.4rem;
+    font-size: 0.65rem;
+    color: var(--muted);
+  }
+
+  .legend-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* ── ARTIST PANEL ── */
+  #artist-panel {
+    position: fixed; top: 0; right: 0;
+    width: 280px; height: 100%;
+    background: rgba(3,3,8,0.95);
+    border-left: 1px solid var(--border);
+    backdrop-filter: blur(20px);
+    z-index: 50;
+    transform: translateX(100%);
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+
+  #artist-panel.open {
+    transform: translateX(0);
+  }
+
+  .panel-close {
+    position: absolute; top: 1rem; right: 1rem;
+    background: none; border: none;
+    color: var(--muted); cursor: pointer;
+    font-size: 1.2rem; line-height: 1;
+    z-index: 1;
+  }
+
+  .panel-close:hover { color: var(--text); }
+
+  .panel-image {
+    width: 100%; aspect-ratio: 1;
+    object-fit: cover;
+    display: block;
+    filter: brightness(0.8);
+  }
+
+  .panel-image-placeholder {
+    width: 100%; aspect-ratio: 1;
+    background: linear-gradient(135deg, #111120, #1a1a30);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 3rem;
+  }
+
+  .panel-body {
+    padding: 1.25rem;
+    flex: 1; overflow-y: auto;
+  }
+
+  .panel-genre {
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 0.4rem;
+  }
+
+  .panel-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.4rem;
+    font-weight: 800;
+    line-height: 1.1;
+    margin-bottom: 1rem;
+  }
+
+  .panel-stat {
+    display: flex; justify-content: space-between;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.7rem;
+  }
+
+  .panel-stat-label { color: var(--muted); }
+  .panel-stat-value { color: var(--text); font-weight: 700; }
+
+  .panel-followers {
+    margin-top: 1rem;
+  }
+
+  .panel-related-title {
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 1.25rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .related-chip {
+    display: inline-block;
+    padding: 0.3rem 0.6rem;
+    margin: 0.2rem 0.2rem 0 0;
+    border: 1px solid var(--border);
+    font-size: 0.65rem;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .related-chip:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* ── CONTROLS HINT ── */
+  .controls-hint {
+    position: fixed; bottom: 1.5rem; right: 1.5rem;
+    font-size: 0.6rem;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-align: right;
+    line-height: 1.8;
+    pointer-events: none;
+  }
+
+  /* ── NODE COUNT ── */
+  .node-count {
+    position: fixed; top: 4rem; left: 1.5rem;
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    pointer-events: none;
+  }
+
+  /* ── CONFIG SCREEN ── */
+  #config-screen {
+    position: fixed; inset: 0;
+    display: none; flex-direction: column;
+    align-items: center; justify-content: center;
+    z-index: 95;
+    background: var(--bg);
+  }
+
+  .config-box {
+    position: relative;
+    width: 100%;
+    max-width: 480px;
+    padding: 0 2rem;
+  }
+
+  .config-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.8rem;
+    font-weight: 800;
+    margin-bottom: 0.3rem;
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .config-subtitle {
+    font-size: 0.7rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    margin-bottom: 2.5rem;
+  }
+
+  .config-label {
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.75rem;
+    display: block;
+  }
+
+  .config-group {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 2rem;
+    flex-wrap: wrap;
+  }
+
+  .config-btn {
+    flex: 1;
+    min-width: 80px;
+    padding: 0.7rem 1rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: center;
+  }
+
+  .config-btn:hover {
+    border-color: var(--accent3);
+    color: var(--text);
+  }
+
+  .config-btn.active {
+    background: rgba(125,249,170,0.1);
+    border-color: var(--accent);
+    color: var(--accent);
+    box-shadow: 0 0 12px rgba(125,249,170,0.15);
+  }
+
+  .config-btn .btn-label {
+    display: block;
+    font-weight: 700;
+    margin-bottom: 0.2rem;
+  }
+
+  .config-btn .btn-desc {
+    font-size: 0.6rem;
+    opacity: 0.7;
+  }
+
+  .btn-launch {
+    width: 100%;
+    display: flex; align-items: center; justify-content: center; gap: 0.75rem;
+    background: var(--accent);
+    color: #000;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    padding: 1rem 2rem;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+    margin-top: 0.5rem;
+  }
+
+  .btn-launch:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(125,249,170,0.4);
+  }
+
+  /* ── NAV CONTROLS ── */
+  .nav-controls {
+    position: fixed;
+    bottom: 1.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .nav-row {
+    display: flex;
+    gap: 0.4rem;
+  }
+
+  .nav-btn {
+    width: 40px; height: 40px;
+    background: rgba(3,3,8,0.85);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 1rem;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    backdrop-filter: blur(10px);
+    transition: all 0.15s;
+    border-radius: 2px;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .nav-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    box-shadow: 0 0 12px rgba(125,249,170,0.2);
+  }
+
+  .nav-btn:active {
+    background: rgba(125,249,170,0.1);
+    transform: scale(0.95);
+  }
+
+  .nav-zoom {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    position: fixed;
+    bottom: 1.5rem;
+    right: 1.5rem;
+    z-index: 50;
+  }
+
+  /* ── COMPARE ARENA ── */
+  #compare-arena {
+    position: fixed; inset: 0;
+    z-index: 60;
+    pointer-events: none;
+    display: none;
+  }
+
+  #compare-arena.active { display: block; }
+
+  .arena-divider {
+    position: absolute;
+    left: 50%; top: 0; bottom: 0;
+    width: 1px;
+    background: linear-gradient(to bottom, transparent, rgba(125,249,170,0.6) 20%, rgba(125,249,170,0.6) 80%, transparent);
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+
+  .arena-divider::after {
+    content: 'VS';
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    font-family: 'Syne', sans-serif;
+    font-size: 0.7rem; font-weight: 800;
+    letter-spacing: 0.2em;
+    color: var(--accent);
+    background: var(--bg);
+    padding: 0.4rem 0.6rem;
+    border: 1px solid var(--accent);
+    box-shadow: 0 0 20px rgba(125,249,170,0.3);
+  }
+
+  .arena-slot {
+    position: absolute; top: 50%;
+    transform: translateY(-50%);
+    width: 160px;
+    pointer-events: none;
+    transition: all 0.3s;
+  }
+
+  .arena-slot.left  { left: calc(25% - 80px); }
+  .arena-slot.right { left: calc(75% - 80px); }
+
+  .arena-slot-inner {
+    background: rgba(3,3,8,0.9);
+    border: 1px dashed rgba(125,249,170,0.3);
+    padding: 1rem;
+    text-align: center;
+    aspect-ratio: 1;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 0.5rem;
+  }
+
+  .arena-slot.filled .arena-slot-inner {
+    border-color: var(--accent);
+    border-style: solid;
+  }
+
+  .arena-slot-label {
+    font-size: 0.55rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .arena-slot-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1.2;
+  }
+
+  .arena-slot-img {
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--accent);
+  }
+
+  /* compare result panel */
+  #compare-result {
+    position: fixed;
+    bottom: 7rem; left: 50%;
+    transform: translateX(-50%);
+    width: min(500px, 90vw);
+    background: rgba(3,3,8,0.97);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(20px);
+    padding: 1.5rem;
+    z-index: 65;
+    display: none;
+  }
+
+  #compare-result.visible { display: block; }
+
+  .compare-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 1rem;
+    text-align: center;
+  }
+
+  .compare-radar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .compare-feature {
+    display: flex; flex-direction: column; gap: 0.25rem;
+  }
+
+  .compare-feature-label {
+    font-size: 0.58rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .compare-bars {
+    display: flex; flex-direction: column; gap: 3px;
+  }
+
+  .compare-bar-wrap {
+    display: flex; align-items: center; gap: 0.4rem;
+  }
+
+  .compare-bar-bg {
+    flex: 1; height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .compare-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.5s ease;
+  }
+
+  .compare-bar-val {
+    font-size: 0.6rem;
+    width: 28px;
+    text-align: right;
+    color: var(--muted);
+  }
+
+  .compare-similarity {
+    text-align: center;
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .compare-similarity-score {
+    font-family: 'Syne', sans-serif;
+    font-size: 2.5rem;
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .compare-similarity-label {
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+  }
+
+  .compare-insight {
+    font-size: 0.7rem;
+    color: var(--muted);
+    text-align: center;
+    margin-top: 0.75rem;
+    line-height: 1.6;
+    font-style: italic;
+  }
+
+  /* compare toggle button */
+  .btn-compare {
+    position: fixed;
+    top: 1rem; left: 50%;
+    transform: translateX(-50%);
+    z-index: 55;
+    background: rgba(3,3,8,0.85);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    padding: 0.5rem 1rem;
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+    transition: all 0.15s;
+    pointer-events: all;
+  }
+
+  .btn-compare:hover, .btn-compare.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    box-shadow: 0 0 12px rgba(125,249,170,0.2);
+  }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<!-- ══ LOGIN ══ -->
+<div id="login-screen">
+  <div class="stars" id="stars"></div>
+  <div class="login-content">
+    <h1 class="logo">MUSIC<br>GALAXY</h1>
+    <p class="tagline">Your sonic universe, visualized</p>
+    <ul class="feature-list">
+      <li>Top 20 artists from your listening history</li>
+      <li>Related artists mapped as connections</li>
+      <li>Color-coded by musical genre</li>
+      <li>Interactive 3D exploration</li>
+    </ul>
+    <button class="btn-spotify" onclick="startAuth()">
+      <svg class="spotify-icon" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/>
+      </svg>
+      Connect Spotify
+    </button>
+  </div>
+</div>
+
+<!-- ══ CONFIG ══ -->
+<div id="config-screen">
+  <div class="config-box">
+    <div class="config-title">Configure your galaxy</div>
+    <p class="config-subtitle">Customize what you want to explore</p>
+
+    <span class="config-label">Time period</span>
+    <div class="config-group" id="time-group">
+      <button class="config-btn" data-value="short_term" onclick="selectConfig('time', this)">
+        <span class="btn-label">Last month</span>
+        <span class="btn-desc">~4 weeks</span>
+      </button>
+      <button class="config-btn" data-value="medium_term" onclick="selectConfig('time', this)">
+        <span class="btn-label">6 months</span>
+        <span class="btn-desc">~6 months</span>
+      </button>
+      <button class="config-btn active" data-value="long_term" onclick="selectConfig('time', this)">
+        <span class="btn-label">All time</span>
+        <span class="btn-desc">Several years</span>
+      </button>
+    </div>
+
+    <span class="config-label">Number of artists</span>
+    <div class="config-group" id="count-group">
+      <button class="config-btn active" data-value="10" onclick="selectConfig('count', this)">
+        <span class="btn-label">10</span>
+        <span class="btn-desc">Deep dive</span>
+      </button>
+      <button class="config-btn" data-value="20" onclick="selectConfig('count', this)">
+        <span class="btn-label">20</span>
+        <span class="btn-desc">Balanced</span>
+      </button>
+      <button class="config-btn" data-value="50" onclick="selectConfig('count', this)">
+        <span class="btn-label">50</span>
+        <span class="btn-desc">Full map</span>
+      </button>
+    </div>
+
+    <button class="btn-launch" onclick="launchGalaxy()">
+      Launch galaxy →
+    </button>
+  </div>
+</div>
+
+<!-- ══ LOADING ══ -->
+<div id="loading-screen">
+  <div class="loading-title">Building your galaxy</div>
+  <div class="progress-bar">
+    <div class="progress-fill" id="progress-fill"></div>
+  </div>
+  <div class="loading-status" id="loading-status">Connecting to Spotify...</div>
+</div>
+
+<!-- ══ GRAPH ══ -->
+<div id="graph-screen">
+  <div id="graph-container"></div>
+
+  <div class="top-bar">
+    <div class="top-bar-logo">MUSIC GALAXY</div>
+    <div class="top-bar-info" id="top-bar-info"></div>
+  </div>
+
+  <div class="node-count" id="node-count"></div>
+
+  <div class="legend" id="genre-legend">
+    <div class="legend-title">Genres</div>
+    <div id="legend-items"></div>
+  </div>
+
+  <!-- Compare toggle -->
+  <button class="btn-compare" id="btn-compare" onclick="toggleCompareMode()">⊕ Compare artists</button>
+
+  <!-- Compare arena overlay -->
+  <div id="compare-arena">
+    <div class="arena-divider"></div>
+    <div class="arena-slot left" id="slot-left">
+      <div class="arena-slot-inner">
+        <div class="arena-slot-label">Drag artist here</div>
+        <div style="font-size:2rem;opacity:0.2">A</div>
+      </div>
+    </div>
+    <div class="arena-slot right" id="slot-right">
+      <div class="arena-slot-inner">
+        <div class="arena-slot-label">Drag artist here</div>
+        <div style="font-size:2rem;opacity:0.2">B</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Compare result -->
+  <div id="compare-result">
+    <div class="compare-title">Sonic comparison</div>
+    <div class="compare-radar" id="compare-radar"></div>
+    <div class="compare-similarity">
+      <div class="compare-similarity-score" id="compare-score"></div>
+      <div class="compare-similarity-label">sonic similarity</div>
+      <div class="compare-insight" id="compare-insight"></div>
+    </div>
+  </div>
+
+  <!-- Nav: rotate -->
+  <div class="nav-controls">
+    <div class="nav-row">
+      <button class="nav-btn" onmousedown="startNav('up')" onmouseup="stopNav()" onmouseleave="stopNav()" ontouchstart="startNav('up')" ontouchend="stopNav()">↑</button>
+    </div>
+    <div class="nav-row">
+      <button class="nav-btn" onmousedown="startNav('left')" onmouseup="stopNav()" onmouseleave="stopNav()" ontouchstart="startNav('left')" ontouchend="stopNav()">←</button>
+      <button class="nav-btn" onmousedown="startNav('down')" onmouseup="stopNav()" onmouseleave="stopNav()" ontouchstart="startNav('down')" ontouchend="stopNav()">↓</button>
+      <button class="nav-btn" onmousedown="startNav('right')" onmouseup="stopNav()" onmouseleave="stopNav()" ontouchstart="startNav('right')" ontouchend="stopNav()">→</button>
+    </div>
+  </div>
+
+  <!-- Nav: zoom -->
+  <div class="nav-zoom">
+    <button class="nav-btn" onmousedown="startNav('zoomin')" onmouseup="stopNav()" onmouseleave="stopNav()" ontouchstart="startNav('zoomin')" ontouchend="stopNav()">+</button>
+    <button class="nav-btn" onmousedown="startNav('zoomout')" onmouseup="stopNav()" onmouseleave="stopNav()" ontouchstart="startNav('zoomout')" ontouchend="stopNav()">−</button>
+  </div>
+</div>
+
+<!-- ══ ARTIST PANEL ══ -->
+<div id="artist-panel">
+  <button class="panel-close" onclick="closePanel()">✕</button>
+  <div id="panel-image-container"></div>
+  <div class="panel-body">
+    <div class="panel-genre" id="panel-genre"></div>
+    <div class="panel-name" id="panel-name"></div>
+    <div class="panel-followers">
+      <div class="panel-stat">
+        <span class="panel-stat-label">Followers</span>
+        <span class="panel-stat-value" id="panel-followers"></span>
+      </div>
+      <div class="panel-stat">
+        <span class="panel-stat-label">Popularity</span>
+        <span class="panel-stat-value" id="panel-popularity"></span>
+      </div>
+      <div class="panel-stat">
+        <span class="panel-stat-label">Type</span>
+        <span class="panel-stat-value" id="panel-type"></span>
+      </div>
+    </div>
+    <div class="panel-related-title">Sonic profile</div>
+    <div id="panel-audio-profile" style="margin-bottom:1rem"></div>
+    <div class="panel-related-title">Connected artists</div>
+    <div id="panel-related"></div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════
+// CONFIG
+// ══════════════════════════════════════
+const CLIENT_ID = 'YOUR_SPOTIFY_CLIENT_ID';
+const REDIRECT_URI = 'YOUR_REDIRECT_URI'; // e.g. http://localhost:5173 or https://your-app.netlify.app
+const SCOPES = 'user-top-read user-read-private';
+
+// ══════════════════════════════════════
+// CONFIG STATE
+// ══════════════════════════════════════
+let selectedTime = 'long_term';
+let selectedCount = 10;
+
+function selectConfig(type, btn) {
+  const group = document.getElementById(type === 'time' ? 'time-group' : 'count-group');
+  group.querySelectorAll('.config-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  if (type === 'time') selectedTime = btn.dataset.value;
+  else selectedCount = parseInt(btn.dataset.value);
+}
+
+function launchGalaxy() {
+  document.getElementById('config-screen').style.display = 'none';
+  document.getElementById('loading-screen').style.display = 'flex';
+  buildAndRender();
+}
+
+
+function createStars() {
+  const container = document.getElementById('stars');
+  for (let i = 0; i < 200; i++) {
+    const s = document.createElement('div');
+    s.className = 'star';
+    const size = Math.random() * 2 + 0.5;
+    s.style.cssText = `
+      width:${size}px; height:${size}px;
+      left:${Math.random()*100}%;
+      top:${Math.random()*100}%;
+      --d:${2+Math.random()*4}s;
+      --min-op:${0.1+Math.random()*0.2};
+      --max-op:${0.5+Math.random()*0.5};
+      animation-delay:${Math.random()*5}s;
+    `;
+    container.appendChild(s);
+  }
+}
+createStars();
+
+// ══════════════════════════════════════
+// PKCE AUTH
+// ══════════════════════════════════════
+function generateCodeVerifier(length = 128) {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~';
+  let result = '';
+  const values = crypto.getRandomValues(new Uint8Array(length));
+  values.forEach(v => result += chars[v % chars.length]);
+  return result;
+}
+
+async function generateCodeChallenge(verifier) {
+  const data = new TextEncoder().encode(verifier);
+  const digest = await crypto.subtle.digest('SHA-256', data);
+  return btoa(String.fromCharCode(...new Uint8Array(digest)))
+    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+}
+
+async function startAuth() {
+  const verifier = generateCodeVerifier();
+  const challenge = await generateCodeChallenge(verifier);
+  sessionStorage.setItem('code_verifier', verifier);
+
+  const params = new URLSearchParams({
+    client_id: CLIENT_ID,
+    response_type: 'code',
+    redirect_uri: REDIRECT_URI,
+    scope: SCOPES,
+    code_challenge_method: 'S256',
+    code_challenge: challenge,
+  });
+
+  window.location = `https://accounts.spotify.com/authorize?${params}`;
+}
+
+async function exchangeToken(code) {
+  const verifier = sessionStorage.getItem('code_verifier');
+  const res = await fetch('https://accounts.spotify.com/api/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      client_id: CLIENT_ID,
+      grant_type: 'authorization_code',
+      code,
+      redirect_uri: REDIRECT_URI,
+      code_verifier: verifier,
+    })
+  });
+  return res.json();
+}
+
+// ══════════════════════════════════════
+// SPOTIFY API
+// ══════════════════════════════════════
+let accessToken = null;
+
+async function spotifyFetch(endpoint) {
+  const res = await fetch(`https://api.spotify.com/v1${endpoint}`, {
+    headers: { Authorization: `Bearer ${accessToken}` }
+  });
+  if (!res.ok) throw new Error(`Spotify API error: ${res.status}`);
+  return res.json();
+}
+
+function setProgress(pct, status) {
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('loading-status').textContent = status;
+}
+
+async function buildGraphData() {
+  setProgress(10, 'Fetching your top artists...');
+
+  const topData = await spotifyFetch(`/me/top/artists?limit=${selectedCount}&time_range=${selectedTime}`);
+  const topArtists = topData.items;
+
+  setProgress(18, `Found ${topArtists.length} artists. Analyzing sound...`);
+
+  const artistMap = {};
+  const links = [];
+  topArtists.forEach((a, i) => { artistMap[a.id] = { ...a, isTop: true, topRank: i + 1 }; });
+
+  // ── STEP 1: Audio features via top tracks ──
+  const audioProfiles = {};
+  for (let i = 0; i < topArtists.length; i++) {
+    const artist = topArtists[i];
+    setProgress(18 + (i / topArtists.length) * 22, `Sound profile: ${artist.name}...`);
+    try {
+      const tracksData = await spotifyFetch(`/artists/${artist.id}/top-tracks?market=US`);
+      const tracks = (tracksData.tracks || []).slice(0, 5);
+      if (!tracks.length) continue;
+
+      const ids = tracks.map(t => t.id).join(',');
+      const featData = await spotifyFetch(`/audio-features?ids=${ids}`);
+      const features = (featData.audio_features || []).filter(Boolean);
+      if (!features.length) continue;
+
+      const n = features.length;
+      const avg = features.reduce((acc, f) => ({
+        energy: acc.energy + f.energy,
+        valence: acc.valence + f.valence,
+        danceability: acc.danceability + f.danceability,
+        acousticness: acc.acousticness + f.acousticness,
+        tempo: acc.tempo + f.tempo,
+      }), { energy:0, valence:0, danceability:0, acousticness:0, tempo:0 });
+
+      audioProfiles[artist.id] = {
+        energy:       avg.energy / n,
+        valence:      avg.valence / n,
+        danceability: avg.danceability / n,
+        acousticness: avg.acousticness / n,
+        tempo:        (avg.tempo / n) / 200,
+      };
+    } catch(e) { /* skip */ }
+    await new Promise(r => setTimeout(r, 40));
+  }
+
+  // ── STEP 2: Build connections ──
+  setProgress(74, 'Mapping sonic connections...');
+
+  function sonicDistance(a, b) {
+    const pa = audioProfiles[a], pb = audioProfiles[b];
+    if (!pa || !pb) return Infinity;
+    return Math.sqrt(
+      2.0*(pa.energy-pb.energy)**2 + 2.0*(pa.valence-pb.valence)**2 +
+      1.5*(pa.danceability-pb.danceability)**2 + 1.0*(pa.acousticness-pb.acousticness)**2 +
+      0.5*(pa.tempo-pb.tempo)**2
+    );
+  }
+
+  const connectionCount = {};
+  topArtists.forEach(a => { connectionCount[a.id] = 0; });
+
+  // Build sorted distance matrix
+  const allPairs = [];
+  for (let i = 0; i < topArtists.length; i++) {
+    for (let j = i+1; j < topArtists.length; j++) {
+      const dist = sonicDistance(topArtists[i].id, topArtists[j].id);
+      if (dist < Infinity) allPairs.push({ a: topArtists[i].id, b: topArtists[j].id, dist });
+    }
+  }
+  allPairs.sort((x, y) => x.dist - y.dist);
+
+  const MAX_SONIC = 3;
+  allPairs.forEach(({ a, b, dist }) => {
+    if (connectionCount[a] < MAX_SONIC && connectionCount[b] < MAX_SONIC) {
+      links.push({ source: a, target: b, type: 'sonic', sonicDist: dist });
+      connectionCount[a]++; connectionCount[b]++;
+    }
+  });
+
+  // Guarantee no isolated nodes
+  topArtists.forEach(artist => {
+    if (connectionCount[artist.id] === 0) {
+      const closest = allPairs.find(p => p.a === artist.id || p.b === artist.id);
+      if (closest) {
+        links.push({ source: closest.a, target: closest.b, type: 'sonic', sonicDist: closest.dist });
+        connectionCount[closest.a]++; connectionCount[closest.b]++;
+      }
+    }
+  });
+
+  // Attach audio profiles to nodes
+  topArtists.forEach(a => {
+    if (audioProfiles[a.id]) artistMap[a.id].audioProfile = audioProfiles[a.id];
+  });
+
+  setProgress(90, 'Building the galaxy...');
+  return { nodes: Object.values(artistMap), links };
+}
+
+// ══════════════════════════════════════
+// GENRE COLORS
+// ══════════════════════════════════════
+const GENRE_PALETTE = [
+  '#7DF9AA', '#FF6BBA', '#6BB5FF', '#FFD166',
+  '#C77DFF', '#FF9F43', '#00D2D3', '#FF6B6B',
+  '#A8E6CF', '#FFB347', '#87CEEB', '#DDA0DD',
+];
+
+// Evocative nebula names per genre
+const GENRE_NEBULA_NAMES = {
+  'rock':               'Nebulosa del Trueno',
+  'pop':                'Nebulosa Cromática',
+  'hip-hop':            'Nebulosa de Concreto',
+  'electronic':         'Nebulosa de Pulso',
+  'r&b / soul':         'Nebulosa de Terciopelo',
+  'jazz':               'Nebulosa Azul Humo',
+  'metal':              'Nebulosa de Hierro',
+  'indie / alt':        'Nebulosa Estática',
+  'latin':              'Nebulosa Tropical',
+  'classical / ambient':'Nebulosa del Silencio',
+  'folk / country':     'Nebulosa de Tierra',
+  'other':              'Nebulosa Errante',
+};
+
+function getGenreKey(artist) {
+  if (!artist.genres || artist.genres.length === 0) return 'other';
+  const g = artist.genres[0];
+  if (g.includes('rock')) return 'rock';
+  if (g.includes('pop')) return 'pop';
+  if (g.includes('hip') || g.includes('rap')) return 'hip-hop';
+  if (g.includes('electronic') || g.includes('edm') || g.includes('house') || g.includes('techno')) return 'electronic';
+  if (g.includes('r&b') || g.includes('soul') || g.includes('funk')) return 'r&b / soul';
+  if (g.includes('jazz')) return 'jazz';
+  if (g.includes('metal') || g.includes('hardcore')) return 'metal';
+  if (g.includes('indie') || g.includes('alternative')) return 'indie / alt';
+  if (g.includes('latin') || g.includes('reggaeton') || g.includes('cumbia')) return 'latin';
+  if (g.includes('classical') || g.includes('ambient') || g.includes('orchestral')) return 'classical / ambient';
+  if (g.includes('folk') || g.includes('country')) return 'folk / country';
+  return 'other';
+}
+
+function getNebulaName(genreKey) {
+  return GENRE_NEBULA_NAMES[genreKey] || 'Nebulosa Errante';
+}
+
+const genreColorMap = {};
+let genreColorIdx = 0;
+
+function colorForArtist(artist) {
+  const key = getGenreKey(artist);
+  if (!genreColorMap[key]) {
+    genreColorMap[key] = GENRE_PALETTE[genreColorIdx % GENRE_PALETTE.length];
+    genreColorIdx++;
+  }
+  return genreColorMap[key];
+}
+
+// ══════════════════════════════════════
+// FORCE GRAPH (custom Three.js)
+// ══════════════════════════════════════
+let scene, camera, renderer, animationId;
+let nodeMeshes = [], linkLines = [];
+let nebulaSystems = []; // {points, material, genreKey, center}
+let orbitRings = [];
+let artistDataMap = {};
+let raycaster, mouse;
+let isDragging = false, lastMouse = { x: 0, y: 0 };
+let rotX = 0, rotY = 0;
+let zoom = 1;
+let highlightNode = null;
+let clock;
+
+// ── ORBIT RANGES ──
+const ORBIT_RANGES = [
+  { label: 'Núcleo',       min: 0,  max: 10,  radius: 60,  color: 0xffd700 },
+  { label: 'Órbita',       min: 10, max: 25,  radius: 120, color: 0x88aaff },
+  { label: 'Periferia',    min: 25, max: 50,  radius: 190, color: 0x44ff88 },
+  { label: 'Descubrimiento',min:50, max:9999, radius: 270, color: 0xaaaaaa },
+];
+
+function getOrbitTier(node) {
+  if (!node.isTop) return ORBIT_RANGES[3];
+  const rank = node.topRank || 50;
+  return ORBIT_RANGES.find(r => rank >= r.min && rank < r.max) || ORBIT_RANGES[2];
+}
+
+// ── NOISE HELPER (simple 3D value noise for shaders) ──
+const NOISE_GLSL = `
+float hash(vec3 p) {
+  p = fract(p * vec3(443.8975, 397.2973, 491.1871));
+  p += dot(p.zxy, p.yxz + 19.19);
+  return fract(p.x * p.y * p.z);
+}
+float noise(vec3 p) {
+  vec3 i = floor(p);
+  vec3 f = fract(p);
+  f = f*f*(3.0-2.0*f);
+  return mix(
+    mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),
+        mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
+    mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),
+        mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),
+    f.z);
+}
+float fbm(vec3 p) {
+  float v = 0.0; float a = 0.5;
+  for(int i=0;i<4;i++){ v+=a*noise(p); p=p*2.0+vec3(1.7,9.2,3.5); a*=0.5; }
+  return v;
+}`;
+
+function createNebulaSystem(center, color, count, spread, isVelvet) {
+  const positions = new Float32Array(count * 3);
+  const randoms   = new Float32Array(count); // for animation offset
+
+  for (let i = 0; i < count; i++) {
+    const theta = Math.random() * Math.PI * 2;
+    const phi   = Math.acos(2 * Math.random() - 1);
+    const r     = spread * (0.1 + Math.pow(Math.random(), 1.8) * 0.9);
+    positions[i*3]   = center.x + r * Math.sin(phi) * Math.cos(theta);
+    positions[i*3+1] = center.y + r * Math.sin(phi) * Math.sin(theta);
+    positions[i*3+2] = center.z + r * Math.cos(phi);
+    randoms[i] = Math.random();
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('aRandom',  new THREE.Float32BufferAttribute(randoms, 1));
+
+  const hex = parseInt(color.replace('#',''), 16);
+  const cr = ((hex >> 16) & 255) / 255;
+  const cg = ((hex >>  8) & 255) / 255;
+  const cb = ((hex >>  0) & 255) / 255;
+
+  const pointSize = isVelvet ? 6.0 : 4.0;
+  const pulseSpeed = isVelvet ? 0.4 : 0.9;
+
+  const mat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime:  { value: 0 },
+      uColor: { value: new THREE.Vector3(cr, cg, cb) },
+      uSize:  { value: pointSize },
+      uSpeed: { value: pulseSpeed },
+    },
+    vertexShader: `
+      attribute float aRandom;
+      uniform float uTime;
+      uniform float uSize;
+      uniform float uSpeed;
+      varying float vAlpha;
+      varying float vRand;
+      void main() {
+        vRand = aRandom;
+        float pulse = 0.5 + 0.5 * sin(uTime * uSpeed + aRandom * 6.2831);
+        vAlpha = 0.3 + 0.5 * aRandom * pulse;
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        gl_PointSize = uSize * (1.0 + aRandom) * (280.0 / -mvPos.z) * (0.8 + 0.4 * pulse);
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uColor;
+      varying float vAlpha;
+      varying float vRand;
+      void main() {
+        vec2 uv = gl_PointCoord - 0.5;
+        float d = length(uv);
+        if (d > 0.5) discard;
+        float soft = 1.0 - smoothstep(0.0, 0.5, d);
+        gl_FragColor = vec4(uColor, vAlpha * soft);
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+
+  const points = new THREE.Points(geo, mat);
+  return { points, material: mat };
+}
+
+function initThree(nodes, links) {
+  const container = document.getElementById('graph-container');
+
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x030308);
+  clock = new THREE.Clock();
+
+  camera = new THREE.PerspectiveCamera(60, container.clientWidth / container.clientHeight, 0.1, 5000);
+  camera.position.z = 500;
+
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(container.clientWidth, container.clientHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  container.appendChild(renderer.domElement);
+
+  raycaster = new THREE.Raycaster();
+  mouse = new THREE.Vector2();
+
+  // ── AMBIENT STARS ──
+  const starGeo = new THREE.BufferGeometry();
+  const starVerts = [];
+  for (let i = 0; i < 4000; i++) {
+    starVerts.push((Math.random()-0.5)*4000, (Math.random()-0.5)*4000, (Math.random()-0.5)*4000);
+  }
+  starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starVerts, 3));
+  const starMat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.7, transparent: true, opacity: 0.35 });
+  scene.add(new THREE.Points(starGeo, starMat));
+
+  // ── ORBIT RINGS ──
+  ORBIT_RANGES.slice(0,3).forEach(tier => {
+    const geo = new THREE.TorusGeometry(tier.radius, 0.3, 6, 128);
+    const mat = new THREE.MeshBasicMaterial({
+      color: tier.color, transparent: true, opacity: 0.12, wireframe: false
+    });
+    const ring = new THREE.Mesh(geo, mat);
+    ring.rotation.x = Math.PI / 2;
+    scene.add(ring);
+    orbitRings.push(ring);
+
+    // ring glow
+    const geoG = new THREE.TorusGeometry(tier.radius, 1.5, 6, 128);
+    const matG = new THREE.MeshBasicMaterial({
+      color: tier.color, transparent: true, opacity: 0.04
+    });
+    scene.add(new THREE.Mesh(geoG, matG));
+  });
+
+  // ── LAYOUT ──
+  layoutNodes(nodes, links);
+
+  // ── NEBULA SYSTEMS per genre ──
+  // Pre-populate color map by iterating all nodes first
+  nodes.forEach(n => colorForArtist(n));
+
+  // Group nodes by genre
+  const genreGroups = {};
+  nodes.forEach(n => {
+    const key = getGenreKey(n);
+    if (!genreGroups[key]) genreGroups[key] = [];
+    genreGroups[key].push(n);
+  });
+
+  Object.entries(genreGroups).forEach(([genreKey, gnodes]) => {
+    const color = genreColorMap[genreKey] || '#ffffff';
+    const isVelvet = genreKey === 'r&b / soul';
+    // center of this genre cluster
+    const cx = gnodes.reduce((s,n)=>s+n.x,0)/gnodes.length;
+    const cy = gnodes.reduce((s,n)=>s+n.y,0)/gnodes.length;
+    const cz = gnodes.reduce((s,n)=>s+n.z,0)/gnodes.length;
+    const center = new THREE.Vector3(cx, cy, cz);
+
+    // spread = max dist from center
+    const spread = Math.max(100, gnodes.reduce((mx,n)=>
+      Math.max(mx, Math.sqrt((n.x-cx)**2+(n.y-cy)**2+(n.z-cz)**2)), 0) + 60);
+
+    const count = isVelvet ? 1200 : 600;
+    const sys = createNebulaSystem(center, color, count, spread, isVelvet);
+    scene.add(sys.points);
+    nebulaSystems.push({ ...sys, genreKey, center });
+  });
+
+  // ── NODE MESHES with procedural shader textures ──
+  nodes.forEach(node => {
+    const color = colorForArtist(node);
+    const hexColor = parseInt(color.replace('#', ''), 16);
+    const cr = ((hexColor >> 16) & 255) / 255;
+    const cg = ((hexColor >>  8) & 255) / 255;
+    const cb = ((hexColor >>  0) & 255) / 255;
+
+    // ── DRAMATIC sizing by top rank ──
+    let size;
+    if (node.isTop) {
+      const rank = node.topRank || selectedCount;
+      // exponential curve: rank 1 → 18, rank 50 → 3
+      size = 3 + 15 * Math.pow(1 - (rank - 1) / selectedCount, 2.2);
+    } else {
+      size = 1.5 + (node.popularity / 100) * 2.5;
+    }
+
+    // ── Audio profile drives texture personality ──
+    const ap = node.audioProfile || { energy: 0.5, valence: 0.5, danceability: 0.5, acousticness: 0.5 };
+
+    const sphereVert = `
+      varying vec3 vNormal;
+      uniform float uTime;
+      uniform float uEnergy;
+      uniform float uAcoustic;
+      void main() {
+        vNormal = normal;
+        float wave = sin(normal.x * 5.0 + uTime * 0.8) * uEnergy * 0.18
+                   + cos(normal.y * 4.0 + uTime * 0.5) * uAcoustic * 0.1;
+        vec3 displaced = position + normal * wave;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(displaced, 1.0);
+      }`;
+
+    const sphereFrag = `
+      varying vec3 vNormal;
+      uniform float uTime;
+      uniform float uEnergy;
+      uniform float uValence;
+      uniform float uDance;
+      uniform vec3 uColor;
+      void main() {
+        float rim = pow(1.0 - abs(dot(vNormal, vec3(0.0, 0.0, 1.0))), 2.5);
+        float pulse = 0.9 + 0.1 * sin(uTime * 1.5 * uDance);
+        vec3 warmShift = vec3(0.2, 0.05, -0.05) * uValence;
+        vec3 col = (uColor + warmShift) * pulse;
+        col += rim * uColor * 0.8;
+        gl_FragColor = vec4(col, 0.95);
+      }`;
+
+    const mat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime:     { value: 0 },
+        uColor:    { value: new THREE.Vector3(cr, cg, cb) },
+        uEnergy:   { value: ap.energy },
+        uValence:  { value: ap.valence },
+        uDance:    { value: ap.danceability },
+        uAcoustic: { value: ap.acousticness },
+      },
+      vertexShader:   sphereVert,
+      fragmentShader: sphereFrag,
+      transparent: true,
+    });
+
+    const geo = new THREE.SphereGeometry(size, 32, 32);
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(node.x, node.y, node.z);
+    mesh.userData = { artistId: node.id, shaderMat: mat };
+
+    // glow sprite
+    const glowCanvas = document.createElement('canvas');
+    glowCanvas.width = 64; glowCanvas.height = 64;
+    const ctx = glowCanvas.getContext('2d');
+    const grad = ctx.createRadialGradient(32,32,0,32,32,32);
+    grad.addColorStop(0, color + 'BB');
+    grad.addColorStop(1, color + '00');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0,0,64,64);
+    const glowTex = new THREE.CanvasTexture(glowCanvas);
+    const glowMat = new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false });
+    const glow = new THREE.Sprite(glowMat);
+    const glowScale = size * (node.isTop ? 18 : 10);
+    glow.scale.set(glowScale, glowScale, 1);
+    mesh.add(glow);
+
+    scene.add(mesh);
+    nodeMeshes.push(mesh);
+    node.mesh = mesh;
+    artistDataMap[node.id] = node;
+  });
+
+  // ── LINK LINES ──
+  links.forEach(link => {
+    const src = nodes.find(n => n.id === link.source);
+    const tgt = nodes.find(n => n.id === link.target);
+    if (!src || !tgt) return;
+
+    const dist = link.sonicDist || 1;
+    const similarity = Math.max(0, 1 - dist / 1.5);
+    const opacity = 0.15 + similarity * 0.6;
+    let lineColor = 0x223344;
+    if (similarity > 0.7)      lineColor = 0x7DF9AA;
+    else if (similarity > 0.4) lineColor = 0x6BB5FF;
+    else if (similarity > 0.2) lineColor = 0x4466aa;
+
+    const points = [
+      new THREE.Vector3(src.x, src.y, src.z),
+      new THREE.Vector3(tgt.x, tgt.y, tgt.z)
+    ];
+    const geo = new THREE.BufferGeometry().setFromPoints(points);
+    const mat = new THREE.LineBasicMaterial({ color: lineColor, transparent: true, opacity });
+    const line = new THREE.Line(geo, mat);
+    line.userData = { sourceId: link.source, targetId: link.target, baseOpacity: opacity, baseColor: lineColor };
+    scene.add(line);
+    linkLines.push(line);
+  });
+
+  // events
+  renderer.domElement.addEventListener('mousedown', onMouseDown);
+  renderer.domElement.addEventListener('mousemove', onMouseMove);
+  renderer.domElement.addEventListener('mouseup', onMouseUp);
+  renderer.domElement.addEventListener('wheel', onWheel);
+  renderer.domElement.addEventListener('click', onNodeClick);
+  window.addEventListener('resize', onResize);
+
+  // compare drag
+  initCompareDrag();
+
+  buildLegend();
+
+  document.getElementById('node-count').textContent =
+    `${nodes.filter(n=>n.isTop).length} top artists · ${nodes.length} total nodes · ${links.length} connections`;
+
+  animate();
+}
+
+function layoutNodes(nodes, links) {
+  const topCount = nodes.filter(n => n.isTop).length;
+
+  // Initial positions based on orbit tier
+  nodes.forEach(n => {
+    const tier = getOrbitTier(n);
+    const r = tier.radius * (0.7 + Math.random() * 0.6);
+    const theta = Math.random() * Math.PI * 2;
+    const phi = Math.acos(2 * Math.random() - 1);
+    n.x = r * Math.sin(phi) * Math.cos(theta);
+    n.y = r * Math.sin(phi) * Math.sin(theta);
+    n.z = r * Math.cos(phi);
+    n.vx = 0; n.vy = 0; n.vz = 0;
+  });
+
+  const idMap = {};
+  nodes.forEach(n => idMap[n.id] = n);
+
+  for (let iter = 0; iter < 120; iter++) {
+    // repulsion
+    for (let i = 0; i < nodes.length; i++) {
+      for (let j = i+1; j < nodes.length; j++) {
+        const a = nodes[i], b = nodes[j];
+        const dx = b.x-a.x, dy = b.y-a.y, dz = b.z-a.z;
+        const dist = Math.sqrt(dx*dx+dy*dy+dz*dz) || 1;
+        const force = 6000 / (dist*dist);
+        const fx = (dx/dist)*force, fy = (dy/dist)*force, fz = (dz/dist)*force;
+        a.vx -= fx; a.vy -= fy; a.vz -= fz;
+        b.vx += fx; b.vy += fy; b.vz += fz;
+      }
+    }
+    // link attraction
+    links.forEach(l => {
+      const a = idMap[l.source], b = idMap[l.target];
+      if (!a || !b) return;
+      const dx = b.x-a.x, dy = b.y-a.y, dz = b.z-a.z;
+      const dist = Math.sqrt(dx*dx+dy*dy+dz*dz) || 1;
+      const force = (dist - 70) * 0.04;
+      a.vx += (dx/dist)*force; a.vy += (dy/dist)*force; a.vz += (dz/dist)*force;
+      b.vx -= (dx/dist)*force; b.vy -= (dy/dist)*force; b.vz -= (dz/dist)*force;
+    });
+    // orbit constraint — soft pull toward tier radius
+    nodes.forEach(n => {
+      const tier = getOrbitTier(n);
+      const dist = Math.sqrt(n.x*n.x+n.y*n.y+n.z*n.z) || 1;
+      const pull = (dist - tier.radius) * 0.03;
+      n.vx -= (n.x/dist)*pull;
+      n.vy -= (n.y/dist)*pull;
+      n.vz -= (n.z/dist)*pull;
+    });
+    nodes.forEach(n => {
+      n.vx *= 0.85; n.vy *= 0.85; n.vz *= 0.85;
+      n.x += n.vx; n.y += n.vy; n.z += n.vz;
+    });
+  }
+}
+
+function buildLegend() {
+  const container = document.getElementById('legend-items');
+  container.innerHTML = '';
+
+  // Genre nebulae
+  const genreTitle = document.createElement('div');
+  genreTitle.style.cssText = 'font-size:0.55rem;letter-spacing:0.18em;text-transform:uppercase;color:rgba(232,232,240,0.3);margin-bottom:0.5rem;';
+  genreTitle.textContent = 'Nebulosas';
+  container.appendChild(genreTitle);
+
+  Object.entries(genreColorMap).slice(0, 8).forEach(([genreKey, color]) => {
+    const item = document.createElement('div');
+    item.className = 'legend-item';
+    item.innerHTML = `
+      <div class="legend-dot" style="background:${color};box-shadow:0 0 6px ${color}"></div>
+      <div>
+        <div style="color:var(--text);font-size:0.65rem">${getNebulaName(genreKey)}</div>
+        <div style="font-size:0.55rem;opacity:0.45;margin-top:1px">${genreKey}</div>
+      </div>`;
+    container.appendChild(item);
+  });
+
+  // Connection types legend
+  const connTitle = document.createElement('div');
+  connTitle.style.cssText = 'font-size:0.55rem;letter-spacing:0.18em;text-transform:uppercase;color:rgba(232,232,240,0.3);margin:1rem 0 0.5rem;';
+  connTitle.textContent = 'Conexiones';
+  container.appendChild(connTitle);
+
+  [
+    { color: '#7DF9AA', label: 'Sonido similar',  sub: 'Audio features' },
+    { color: '#6BB5FF', label: 'Algo similar',     sub: 'Audio features' },
+  ].forEach(({ color, label, sub }) => {
+    const item = document.createElement('div');
+    item.className = 'legend-item';
+    item.innerHTML = `
+      <div style="width:22px;height:2px;background:${color};box-shadow:0 0 4px ${color};flex-shrink:0;margin:3px 0"></div>
+      <div>
+        <div style="color:var(--text);font-size:0.65rem">${label}</div>
+        <div style="font-size:0.55rem;opacity:0.45;margin-top:1px">${sub}</div>
+      </div>`;
+    container.appendChild(item);
+  });
+  orbitTitle.style.cssText = 'font-size:0.55rem;letter-spacing:0.18em;text-transform:uppercase;color:rgba(232,232,240,0.3);margin:1rem 0 0.5rem;';
+  orbitTitle.textContent = 'Órbitas';
+  container.appendChild(orbitTitle);
+
+  ORBIT_RANGES.forEach(tier => {
+    const item = document.createElement('div');
+    item.className = 'legend-item';
+    const hex = '#' + tier.color.toString(16).padStart(6,'0');
+    const rangeText = tier.max === 9999 ? 'Artistas relacionados' : `Top ${tier.min+1}–${tier.max}`;
+    item.innerHTML = `
+      <div style="width:22px;height:2px;background:${hex};box-shadow:0 0 4px ${hex};flex-shrink:0;margin:3px 0"></div>
+      <div>
+        <div style="color:var(--text);font-size:0.65rem">${tier.label}</div>
+        <div style="font-size:0.55rem;opacity:0.45;margin-top:1px">${rangeText}</div>
+      </div>`;
+    container.appendChild(item);
+  });
+}
+
+// ── INTERACTION ──
+function onMouseDown(e) {
+  isDragging = false;
+  lastMouse = { x: e.clientX, y: e.clientY };
+}
+
+function onMouseMove(e) {
+  const dx = e.clientX - lastMouse.x;
+  const dy = e.clientY - lastMouse.y;
+  if (e.buttons === 1) {
+    isDragging = true;
+    autoRotate = false;
+    rotY += dx * 0.005;
+    rotX += dy * 0.005;
+    lastMouse = { x: e.clientX, y: e.clientY };
+  }
+
+  const rect = renderer.domElement.getBoundingClientRect();
+  mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+  raycaster.setFromCamera(mouse, camera);
+  const hits = raycaster.intersectObjects(nodeMeshes);
+
+  if (hits.length > 0) {
+    const id = hits[0].object.userData.artistId;
+    if (id !== highlightNode) { highlightNode = id; updateHighlight(); }
+    renderer.domElement.style.cursor = 'pointer';
+  } else {
+    if (highlightNode) { highlightNode = null; updateHighlight(); }
+    renderer.domElement.style.cursor = 'default';
+  }
+}
+
+function onMouseUp() {}
+
+function onWheel(e) {
+  zoom *= e.deltaY > 0 ? 1.1 : 0.9;
+  zoom = Math.max(0.2, Math.min(5, zoom));
+  camera.position.z = 500 * zoom;
+}
+
+// ── NAV BUTTONS ──
+let navInterval = null;
+let autoRotate = true;
+
+function startNav(dir) {
+  autoRotate = false;
+  stopNav();
+  navInterval = setInterval(() => {
+    switch(dir) {
+      case 'up':      rotX -= 0.02; break;
+      case 'down':    rotX += 0.02; break;
+      case 'left':    rotY -= 0.02; break;
+      case 'right':   rotY += 0.02; break;
+      case 'zoomin':  zoom = Math.max(0.2, zoom*0.97); camera.position.z = 500*zoom; break;
+      case 'zoomout': zoom = Math.min(5,   zoom*1.03); camera.position.z = 500*zoom; break;
+    }
+  }, 16);
+}
+function stopNav() { if (navInterval) { clearInterval(navInterval); navInterval = null; } }
+
+function onNodeClick(e) {
+  if (isDragging) return;
+  const rect = renderer.domElement.getBoundingClientRect();
+  mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(mouse, camera);
+  const hits = raycaster.intersectObjects(nodeMeshes);
+  if (hits.length > 0) openPanel(hits[0].object.userData.artistId);
+}
+
+function updateHighlight() {
+  if (!highlightNode) {
+    nodeMeshes.forEach(m => { m.material.opacity = 1; });
+    linkLines.forEach(l => { l.material.opacity = l.userData.baseOpacity; l.material.color.setHex(l.userData.baseColor); });
+    return;
+  }
+  const connected = new Set([highlightNode]);
+  linkLines.forEach(l => {
+    if (l.userData.sourceId === highlightNode) connected.add(l.userData.targetId);
+    if (l.userData.targetId === highlightNode) connected.add(l.userData.sourceId);
+  });
+  nodeMeshes.forEach(m => {
+    m.material.opacity = connected.has(m.userData.artistId) ? 1 : 0.12;
+  });
+  linkLines.forEach(l => {
+    const linked = l.userData.sourceId === highlightNode || l.userData.targetId === highlightNode;
+    l.material.opacity = linked ? 0.9 : 0.02;
+  });
+}
+
+function onResize() {
+  const c = document.getElementById('graph-container');
+  camera.aspect = c.clientWidth / c.clientHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(c.clientWidth, c.clientHeight);
+}
+
+function animate() {
+  animationId = requestAnimationFrame(animate);
+  const t = clock.getElapsedTime();
+
+  if (autoRotate) rotY += 0.0008;
+
+  scene.rotation.x = rotX;
+  scene.rotation.y = rotY;
+
+  // Update nebula shader time
+  nebulaSystems.forEach(sys => { sys.material.uniforms.uTime.value = t; });
+
+  // Update sphere shader time
+  nodeMeshes.forEach(m => {
+    if (m.userData.shaderMat) m.userData.shaderMat.uniforms.uTime.value = t;
+  });
+
+  // Pulse orbit rings slightly
+  orbitRings.forEach((ring, i) => {
+    ring.material.opacity = 0.08 + 0.04 * Math.sin(t * 0.5 + i * 1.2);
+  });
+
+  renderer.render(scene, camera);
+}
+
+// ── ARTIST PANEL ──
+function openPanel(artistId) {
+  const artist = artistDataMap[artistId];
+  if (!artist) return;
+
+  const panel = document.getElementById('artist-panel');
+  const imgContainer = document.getElementById('panel-image-container');
+
+  if (artist.images && artist.images.length > 0) {
+    imgContainer.innerHTML = `<img class="panel-image" src="${artist.images[0].url}" alt="${artist.name}">`;
+  } else {
+    imgContainer.innerHTML = `<div class="panel-image-placeholder">🎵</div>`;
+  }
+
+  document.getElementById('panel-genre').textContent =
+    artist.genres && artist.genres.length ? artist.genres.slice(0,2).join(' · ') : 'artist';
+  document.getElementById('panel-name').textContent = artist.name;
+  document.getElementById('panel-followers').textContent =
+    artist.followers ? artist.followers.total.toLocaleString() : '—';
+  document.getElementById('panel-popularity').textContent =
+    artist.popularity ? `${artist.popularity} / 100` : '—';
+  document.getElementById('panel-type').textContent = artist.isTop ? `★ Top #${artist.topRank}` : 'Related artist';
+
+  // Audio profile bars
+  const profileContainer = document.getElementById('panel-audio-profile');
+  profileContainer.innerHTML = '';
+  if (artist.audioProfile) {
+    const p = artist.audioProfile;
+    const bars = [
+      { label: 'Energy',       val: p.energy },
+      { label: 'Mood',         val: p.valence },
+      { label: 'Danceability', val: p.danceability },
+      { label: 'Acoustic',     val: p.acousticness },
+    ];
+    bars.forEach(({ label, val }) => {
+      const pct = Math.round(val * 100);
+      const color = val > 0.6 ? 'var(--accent)' : val > 0.3 ? 'var(--accent3)' : 'var(--accent2)';
+      profileContainer.innerHTML += `
+        <div style="margin-bottom:0.5rem">
+          <div style="display:flex;justify-content:space-between;font-size:0.6rem;margin-bottom:0.25rem">
+            <span style="color:var(--muted)">${label}</span>
+            <span style="color:var(--text)">${pct}%</span>
+          </div>
+          <div style="height:3px;background:var(--border);border-radius:2px">
+            <div style="width:${pct}%;height:100%;background:${color};border-radius:2px;box-shadow:0 0 6px ${color};transition:width 0.4s"></div>
+          </div>
+        </div>`;
+    });
+  }
+
+  // related chips
+  const relContainer = document.getElementById('panel-related');
+  relContainer.innerHTML = '';
+  linkLines.forEach(l => {
+    let relatedId = null;
+    if (l.userData.sourceId === artistId) relatedId = l.userData.targetId;
+    if (l.userData.targetId === artistId) relatedId = l.userData.sourceId;
+    if (relatedId && artistDataMap[relatedId]) {
+      const chip = document.createElement('span');
+      chip.className = 'related-chip';
+      chip.textContent = artistDataMap[relatedId].name;
+      chip.onclick = () => openPanel(relatedId);
+      relContainer.appendChild(chip);
+    }
+  });
+
+  panel.classList.add('open');
+}
+
+function closePanel() {
+  document.getElementById('artist-panel').classList.remove('open');
+}
+
+// ══════════════════════════════════════
+// COMPARE MODE
+// ══════════════════════════════════════
+let compareMode = false;
+let compareSlots = { left: null, right: null };
+let dragNode = null;
+let dragStartPos = null;
+
+function toggleCompareMode() {
+  compareMode = !compareMode;
+  const btn = document.getElementById('btn-compare');
+  const arena = document.getElementById('compare-arena');
+  btn.classList.toggle('active', compareMode);
+  btn.textContent = compareMode ? '✕ Exit compare' : '⊕ Compare artists';
+  arena.classList.toggle('active', compareMode);
+  if (!compareMode) {
+    compareSlots = { left: null, right: null };
+    resetSlot('left'); resetSlot('right');
+    document.getElementById('compare-result').classList.remove('visible');
+    // restore galaxy opacity
+    scene.children.forEach(c => { if (c.material) c.material.opacity = c.userData.baseOpacity ?? c.material.opacity; });
+  }
+}
+
+function resetSlot(side) {
+  const slot = document.getElementById(`slot-${side}`);
+  slot.classList.remove('filled');
+  slot.innerHTML = `<div class="arena-slot-inner">
+    <div class="arena-slot-label">Drag artist here</div>
+    <div style="font-size:2rem;opacity:0.2">${side === 'left' ? 'A' : 'B'}</div>
+  </div>`;
+}
+
+function fillSlot(side, artist) {
+  compareSlots[side] = artist;
+  const slot = document.getElementById(`slot-${side}`);
+  slot.classList.add('filled');
+  const img = artist.images && artist.images.length
+    ? `<img class="arena-slot-img" src="${artist.images[0].url}">`
+    : `<div style="width:48px;height:48px;border-radius:50%;background:#111;border:2px solid var(--accent);display:flex;align-items:center;justify-content:center">🎵</div>`;
+  slot.innerHTML = `<div class="arena-slot-inner">
+    ${img}
+    <div class="arena-slot-name">${artist.name}</div>
+    <div class="arena-slot-label">#${artist.topRank || '—'}</div>
+  </div>`;
+  if (compareSlots.left && compareSlots.right) showComparison();
+}
+
+function showComparison() {
+  const a = compareSlots.left;
+  const b = compareSlots.right;
+  const pa = a.audioProfile, pb = b.audioProfile;
+  const colorA = colorForArtist(a);
+  const colorB = colorForArtist(b);
+
+  let radarHtml = '';
+  if (pa && pb) {
+    const features = [
+      { key: 'energy',       label: 'Energy',       icon: '⚡' },
+      { key: 'valence',      label: 'Mood',          icon: '☀' },
+      { key: 'danceability', label: 'Danceability',  icon: '♪' },
+      { key: 'acousticness', label: 'Acoustic',      icon: '🎸' },
+    ];
+    features.forEach(({ key, label, icon }) => {
+      const va = Math.round(pa[key] * 100);
+      const vb = Math.round(pb[key] * 100);
+      radarHtml += `
+        <div class="compare-feature">
+          <div class="compare-feature-label">${icon} ${label}</div>
+          <div class="compare-bars">
+            <div class="compare-bar-wrap">
+              <div class="compare-bar-bg"><div class="compare-bar-fill" style="width:${va}%;background:${colorA}"></div></div>
+              <div class="compare-bar-val">${va}%</div>
+            </div>
+            <div class="compare-bar-wrap">
+              <div class="compare-bar-bg"><div class="compare-bar-fill" style="width:${vb}%;background:${colorB}"></div></div>
+              <div class="compare-bar-val">${vb}%</div>
+            </div>
+          </div>
+        </div>`;
+    });
+  } else {
+    radarHtml = `<div style="font-size:0.7rem;color:var(--muted);grid-column:1/-1;text-align:center">Audio data unavailable for one or both artists.</div>`;
+  }
+
+  let sim = 0;
+  if (pa && pb) {
+    const dist = Math.sqrt(
+      2.0*(pa.energy-pb.energy)**2 + 2.0*(pa.valence-pb.valence)**2 +
+      1.5*(pa.danceability-pb.danceability)**2 + 1.0*(pa.acousticness-pb.acousticness)**2
+    );
+    sim = Math.round(Math.max(0, 1 - dist / 2.0) * 100);
+  }
+
+  let insight = '';
+  if (sim > 80)      insight = `${a.name} and ${b.name} inhabit the same sonic universe.`;
+  else if (sim > 55) insight = `Similar DNA but different in execution. Complementary in a playlist.`;
+  else if (sim > 30) insight = `Different worlds with some common ground.`;
+  else               insight = `Sonic opposites. The contrast is what makes them interesting together.`;
+
+  document.getElementById('compare-radar').innerHTML = radarHtml;
+  document.getElementById('compare-score').textContent = pa && pb ? sim + '%' : '—';
+  document.getElementById('compare-insight').textContent = insight;
+  document.getElementById('compare-result').classList.add('visible');
+}
+
+// Drag nodes into compare slots
+function initCompareDrag() {
+  const canvas = renderer.domElement;
+  let dragStartX, dragStartY;
+
+  canvas.addEventListener('mousedown', e => {
+    if (!compareMode) return;
+    dragStartX = e.clientX; dragStartY = e.clientY;
+
+    const rect = canvas.getBoundingClientRect();
+    mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(mouse, camera);
+    const hits = raycaster.intersectObjects(nodeMeshes);
+    if (hits.length > 0) {
+      dragNode = artistDataMap[hits[0].object.userData.artistId];
+      canvas.style.cursor = 'grabbing';
+    }
+  });
+
+  canvas.addEventListener('mouseup', e => {
+    if (!compareMode || !dragNode) return;
+    const dx = Math.abs(e.clientX - dragStartX);
+    const dy = Math.abs(e.clientY - dragStartY);
+    if (dx < 5 && dy < 5) { dragNode = null; return; } // click, not drag
+
+    // determine which half
+    const side = e.clientX < window.innerWidth / 2 ? 'left' : 'right';
+    fillSlot(side, dragNode);
+    dragNode = null;
+    canvas.style.cursor = 'default';
+  });
+}
+
+
+async function handleCallback(code) {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('loading-screen').style.display = 'flex';
+
+  try {
+    setProgress(5, 'Authenticating...');
+    const tokenData = await exchangeToken(code);
+    if (tokenData.error) throw new Error(tokenData.error_description || tokenData.error);
+    accessToken = tokenData.access_token;
+
+    const profile = await spotifyFetch('/me');
+    document.getElementById('top-bar-info').textContent =
+      `${profile.display_name || profile.id} · ${profile.country || ''}`;
+
+    // show config screen
+    document.getElementById('loading-screen').style.display = 'none';
+    document.getElementById('config-screen').style.display = 'flex';
+
+    // clean URL
+    window.history.replaceState({}, document.title, window.location.pathname);
+
+  } catch(err) {
+    document.getElementById('loading-status').textContent = `Error: ${err.message}`;
+    console.error(err);
+  }
+}
+
+async function buildAndRender() {
+  try {
+    const { nodes, links } = await buildGraphData();
+    setProgress(95, 'Rendering...');
+
+    document.getElementById('loading-screen').style.display = 'none';
+    document.getElementById('graph-screen').style.display = 'block';
+
+    await new Promise(r => setTimeout(r, 50));
+    initThree(nodes, links);
+  } catch(err) {
+    document.getElementById('loading-status').textContent = `Error: ${err.message}`;
+    console.error('buildAndRender failed:', err);
+  }
+}
+
+// Surface WebGL / runtime errors visibly
+window.addEventListener('error', e => {
+  const status = document.getElementById('loading-status');
+  if (status) status.textContent = `JS Error: ${e.message} (${e.filename}:${e.lineno})`;
+  console.error('Global error:', e);
+});
+
+// check for callback
+const urlParams = new URLSearchParams(window.location.search);
+const code = urlParams.get('code');
+if (code) {
+  handleCallback(code);
+}
+</script>
+</body>
+</html>
